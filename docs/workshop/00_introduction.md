@@ -9,7 +9,7 @@ Let's review what's set up to get started:
 
 ## Rideshare Postgres Intro
 - All tables created in custom schema `rideshare`
-- Various users `owner`, `app`, `app_readonly` and custom grants (`db/setup.sh`) (We'll use `owner` and `postgres` here)
+- Various users `owner`, `app`, `app_readonly` and custom grants (`bin/rails db:provision`) (We'll use `owner` and `postgres` here)
 - Let's check out the Entity Resource Diagram: <https://github.com/andyatkinson/rideshare/blob/main/erd.pdf>
 - [Rails + Postgres Diagram #1 Primary](https://github.com/andyatkinson/rideshare/blob/main/docs/rideshare_rails_postgres_architecture_1.svg)
 - [Rails + Postgres Diagram #2 Primary + Replica](https://github.com/andyatkinson/rideshare/blob/main/docs/rideshare_rails_postgres_architecture_2.svg)

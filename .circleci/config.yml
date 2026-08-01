@@ -36,7 +36,7 @@ jobs:
           command: dockerize -wait tcp://localhost:5432 -timeout 1m
       - run:
           name: Test Database setup
-          command: sh db/setup_test_database.sh
+          command: DB_URL="postgres://postgres:postgres@localhost:5432/postgres" bundle exec rails db:provision:test
       - run:
           name: Database schema load
           command: bundle exec rails db:schema:load --trace

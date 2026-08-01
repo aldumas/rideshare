@@ -1,10 +1,12 @@
 # Guides
 
 ## Set Up Databases
-```sh
-sh db/setup.sh
+Requires `DB_URL` (a superuser connection) and `RIDESHARE_DB_PASSWORD`.
 
-sh db/setup_test_database.sh
+```sh
+bin/rails db:provision
+
+bin/rails db:provision:test
 ```
 
 ## Set Database Connection
@@ -24,7 +26,7 @@ The `app` user cannot `TRUNCATE` tables.
 This is mostly useful for testing the "setup" automation. You wouldn't want to do this normally because you'd lose your data.
 
 ```sh
-sh db/teardown.sh
+bin/rails db:provision:teardown
 ```
 
 ## Generate Data

@@ -16,7 +16,7 @@ export DB_URL="postgres://postgres:postgres@localhost:54321/postgres"
 cd rideshare
 
 # Run setup, will complain if RIDESHARE_DB_PASSWORD is not set
-sh db/setup.sh 2>&1 | tee -a db01_output.log
+bin/rails db:provision 2>&1 | tee -a db01_output.log
 
 # Check for any errors:
 vim db01_output.log

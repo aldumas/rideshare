@@ -1,21 +1,14 @@
-# Copy Rideshare db/setup.sh to db01
-# including all the supporting SQL files
-docker exec -it db01 mkdir db
-docker cp db db01:.
-
-# Run "db/setup.sh" on db01, which should provision an empty
-# rideshare_development database on the db01 instance
-# On db01, the file is at "/setup.sh" in the root dir
+# Provision an empty rideshare_development database on the db01 instance.
+#
+# The provisioning task connects over the network, so it runs locally against
+# db01's mapped port (54321) instead of being copied into the container. The
+# db01 image has no Ruby, which is why this used to shell out to db/setup.sh.
+#
 # Preconditions:
-# - env var DB_URL is set
 # - env var RIDESHARE_DB_PASSWORD is set
 #
-# These should be set locally *first*
-# so that they can be supplied to the container
-#
-docker exec --env DB_URL="$DB_URL" \
-  --env RIDESHARE_DB_PASSWORD="$RIDESHARE_DB_PASSWORD" \
-  db01 sh -c "/setup.sh"
+DB_URL="postgres://postgres:postgres@localhost:54321/postgres" \
+  bin/rails db:provision
 
 # Once created, we won't migrate there, since we'll be copying
 # tables using pg_dump

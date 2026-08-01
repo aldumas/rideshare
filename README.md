@@ -70,47 +70,71 @@ bundle install
 ## Rideshare Development Database
 ⚠️  This scripts expects PostgreSQL version 16. If you see syntax errors with underscore numbers like `10_000`, it's probably from using an older version that doesn't support that number style.
 
-⚠️   Normally in Ruby on Rails applications, you'd run `bin/rails db:create` to create the development and test databases. Don't do that here. Rideshare uses a custom script.
+⚠️   Normally in Ruby on Rails applications, you'd run `bin/rails db:create` to create the development and test databases. Don't do that here. Rideshare uses a custom Rake task.
 
-The script is called [`db/setup.sh`](db/setup.sh). Don't run it yet. The video below shows common issues for this section.
+`db:create` only creates a single database owned by whichever role is in `DATABASE_URL`. Rideshare needs more than that: several roles (`owner`, `app`, `app_readonly`, `readwrite_users`, `readonly_users`) with per-role connection limits and timeouts, a dropped `public` schema, a `rideshare` schema, and `ALTER DEFAULT PRIVILEGES` so future tables are granted correctly. None of that is expressible in `config/database.yml`.
+
+The task is [`db:provision`](lib/tasks/db_provision.rake), and the SQL it runs lives in [`db/*.sql`](db). Don't run it yet.
 
 <details>
-<summary>🎥 Rideshare DB setup. Common issues running db/setup.sh</summary>
+<summary>🎥 Rideshare DB setup. Common issues during provisioning</summary>
 <a href="https://www.loom.com/share/fc919520089c4e0abb2c0a02b68bbd91">
   <img style="max-width:300px;" src="https://cdn.loom.com/sessions/thumbnails/fc919520089c4e0abb2c0a02b68bbd91-with-play.gif">
 </a>
 </div>
 </details>
 
-Before you run it, let's set some environment variables. Open the file `db/setup.sh` and read the comments at the top for more info about these env vars:
+Before you run it, let's set some environment variables. Open [`lib/tasks/db_provision.rake`](lib/tasks/db_provision.rake) and read the comments at the top for more info about these env vars:
 
-- `RIDESHARE_DB_PASSWORD`
-- `DB_URL`
+- `RIDESHARE_DB_PASSWORD` — the password assigned to the roles it creates
+- `DB_URL` — a superuser connection, used to bootstrap before the roles exist
 
-⚠️  The script generates a password value using `openssl`, assuming it's installed and available.
-
-Once you've set values, before running the script, run `echo $RIDESHARE_DB_PASSWORD` (and `echo $DB_URL`) to make sure they're set.
-
-Once both are set, you're ready to run the script.
-
-Let's capture the output of the script. Use the command below to do that. The script output goes into `output.log` file so we can more easily review it for errors.
+Generate a password and set both values:
 
 ```sh
-sh db/setup.sh 2>&1 | tee -a output.log
+export RIDESHARE_DB_PASSWORD=$(openssl rand -hex 12)
+export DB_URL='postgres://postgres:@localhost:5432/postgres'
 ```
 
-Since you set `RIDESHARE_DB_PASSWORD` earlier, create or update the special `~/.pgpass` file with the password you generated.
-This allows us to put the PostgreSQL user in the connection string, without needing to also supply the password.
+⚠️  This generates a password using `openssl`, assuming it's installed and available.
 
-Refer to `postgresql/.pgpass.sample` for an example, and copy the example into your own `~/.pgpass` file, replacing the password with your generated one.
+Once you've set values, run `echo $RIDESHARE_DB_PASSWORD` (and `echo $DB_URL`) to make sure they're set.
 
-When you've updated `~/.pgpass`, it should look like the line below. The last segment (`2C6uw3LprgUMwSLQ` below) is the password you generated.
+Once both are set, you're ready to provision:
+
+```sh
+bin/rails db:provision
+```
+
+Each SQL file is reported as it runs, and the task stops with the file name and the PostgreSQL error if anything fails. If the roles or database already exist it refuses to run, rather than reporting a wall of errors — use `bin/rails db:provision:reset` to start over.
+
+Next, add the password to the special `~/.pgpass` file. This lets us put the PostgreSQL user in the connection string without also supplying the password:
+
+```sh
+bin/rails db:provision:pgpass
+```
+
+That appends the entries it needs (skipping any already present) and sets the file mode to `0600`. Refer to `postgresql/.pgpass.sample` for the format. Each line looks like the one below, where the last segment is the password you generated:
 
 ```sh
 localhost:5432:rideshare_development:owner:2C6uw3LprgUMwSLQ
 ```
 
-Run `chmod 0600 ~/.pgpass` to change the file mode (permissions).
+### Provisioning tasks
+
+| Task | Purpose |
+| --- | --- |
+| `bin/rails db:provision` | Roles, database, schema, grants and default privileges |
+| `bin/rails db:provision:test` | The `rideshare_test` database and role (idempotent) |
+| `bin/rails db:provision:pgpass` | Append connection passwords to `~/.pgpass` |
+| `bin/rails db:provision:grants` | Re-apply grants and default privileges |
+| `bin/rails db:provision:teardown` | Drop the databases and roles |
+| `bin/rails db:provision:reset` | Teardown, provision, test database, then `db:migrate` |
+
+All of them read `DB_URL`; the ones that assign passwords also read `RIDESHARE_DB_PASSWORD`.
+
+> [!WARNING]
+> `bin/rails db:schema:load` and `db:prepare` replay `db/structure.sql`, which drops and recreates the `rideshare` schema. PostgreSQL stores default privileges against the schema's OID, so recreating the schema silently discards every schema-level grant and `ALTER DEFAULT PRIVILEGES` rule — leaving `app` unable to see its own tables. Run `bin/rails db:provision:grants` afterwards to restore them. `db:migrate` does not have this problem.
 
 Finally, run `export DATABASE_URL=<value from .env>`, getting the value from the `.env` file in this project, set as the value of the `DATABASE_URL` environment variable.
 
@@ -218,7 +242,7 @@ Clone the repo then run the following steps:
 docker compose up
 
 # Terminal #2: Create and populate DB
-docker compose exec -it app sh db/setup.sh 2>&1
+docker compose exec -it app bin/rails db:provision
 
 # Run migrations
 docker compose exec -it app bin/rails db:migrate

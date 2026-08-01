@@ -59,7 +59,7 @@ If your team needs help, please visit my [Consulting page](http://andyatkinson.c
 </details>
 
 <details>
-<summary>🎥 Rideshare DB setup. Common issues running db/setup.sh</summary>
+<summary>🎥 Rideshare DB setup. Common issues during provisioning</summary>
 <a href="https://www.loom.com/share/fc919520089c4e0abb2c0a02b68bbd91">
 <img style="max-width:300px;" src="https://cdn.loom.com/sessions/thumbnails/fc919520089c4e0abb2c0a02b68bbd91-with-play.gif">
 </a>

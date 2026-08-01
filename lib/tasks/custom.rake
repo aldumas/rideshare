@@ -1,14 +1,11 @@
 #
-# This overrides the built-in db:reset task
+# Kept as an alias for the provisioning tasks in lib/tasks/db_provision.rake,
+# which replaced the db/*.sh scripts this task used to shell out to.
 #
 namespace :custom do
-  desc 'Custom database tasks'
-
+  desc 'Deprecated alias for db:provision:reset'
   task :db_reset do
-    sh 'db/teardown.sh'
-    sh 'db/setup.sh'
-    sh 'db/setup_test_database.sh'
-
-    Rake::Task['db:migrate'].invoke
+    warn "custom:db_reset is deprecated, use 'bin/rails db:provision:reset' instead."
+    Rake::Task['db:provision:reset'].invoke
   end
 end
